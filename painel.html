@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Acessos</title>
+<style>
+:root{color-scheme:light dark;--bg:#fff;--fg:#111;--mut:#777;--ln:#ddd;--ok:#1a9d4b;--no:#d33;--card:#f4f4f5}
+@media(prefers-color-scheme:dark){:root{--bg:#000;--fg:#eee;--ln:#333;--card:#161618}}
+*{box-sizing:border-box}
+body{font:16px system-ui,sans-serif;margin:0;padding:12px;background:var(--bg);color:var(--fg);max-width:640px;margin:auto}
+input,button{font:inherit;padding:10px;border-radius:10px;border:1px solid var(--ln);background:var(--card);color:var(--fg);width:100%}
+button{cursor:pointer;width:auto}
+details{margin-bottom:10px}summary{color:var(--mut);padding:6px 0}
+.cfg input{margin:4px 0}
+.row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 4px;border-bottom:1px solid var(--ln)}
+.row span{overflow:hidden;text-overflow:ellipsis;word-break:break-all}
+.on{background:var(--ok);color:#fff;border-color:var(--ok);min-width:104px}
+.off{background:var(--no);color:#fff;border-color:var(--no);min-width:104px}
+#msg{color:var(--mut);font-size:14px;min-height:20px;margin:6px 0}
+#msg.err{color:var(--no)}
+</style>
+</head>
+<body>
+<details id="cfgbox" class="cfg">
+  <summary>Config</summary>
+  <input id="url" placeholder="URL (https://xxxx.supabase.co)" autocapitalize="off" autocorrect="off">
+  <input id="key" placeholder="Chave anon / publishable" autocapitalize="off" autocorrect="off">
+  <input id="tab" placeholder="Tabela (usuarios)" autocapitalize="off">
+  <input id="cl" placeholder="Coluna do login (login)" autocapitalize="off">
+  <input id="cs" placeholder="Coluna liberado true/false (liberado)" autocapitalize="off">
+  <input id="em" type="email" placeholder="E-mail admin (opcional)" autocapitalize="off">
+  <input id="pw" type="password" placeholder="Senha admin (opcional, não é salva)">
+  <button id="save">Salvar e carregar</button>
+</details>
+<input id="q" type="search" placeholder="Buscar login..." autocapitalize="off" autocorrect="off">
+<div id="msg"></div>
+<div id="list"></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const DEF = {url:"", key:"sb_publishable_HlrEfr5FrhIUSdSll9f0rg_qxBiLTTS", tab:"usuarios", cl:"login", cs:"liberado", em:""};
+let C = Object.assign({}, DEF), token = null, timer = null;
+try { Object.assign(C, JSON.parse(localStorage.getItem("cfg") || "{}")); } catch (e) {}
+for (const k in DEF) $("#" + k).value = C[k] || "";
+
+function msg(t, err) { const m = $("#msg"); m.textContent = t || ""; m.className = err ? "err" : ""; }
+function hdr(extra) {
+  return Object.assign({apikey: C.key, Authorization: "Bearer " + (token || C.key), "Content-Type": "application/json"}, extra || {});
+}
+const base = () => C.url.replace(/\/+$/, "") + "/rest/v1/" + encodeURIComponent(C.tab);
+
+async function adminLogin(pw) {
+  token = null;
+  if (!C.em || !pw) return;
+  const r = await fetch(C.url.replace(/\/+$/, "") + "/auth/v1/token?grant_type=password", {
+    method: "POST", headers: {apikey: C.key, "Content-Type": "application/json"},
+    body: JSON.stringify({email: C.em, password: pw})
+  });
+  const j = await r.json();
+  if (!r.ok) throw new Error(j.error_description || j.msg || "login admin falhou");
+  token = j.access_token;
+}
+
+async function load() {
+  if (!C.url || !C.key) { msg("Preencha a URL e a chave em Config.", true); $("#cfgbox").open = true; return; }
+  msg("Carregando...");
+  try {
+    const q = $("#q").value.trim().replace(/[*,()]/g, "");
+    let u = base() + "?select=" + encodeURIComponent(C.cl + "," + C.cs) + "&order=" + encodeURIComponent(C.cl) + ".asc&limit=200";
+    if (q) u += "&" + encodeURIComponent(C.cl) + "=ilike." + encodeURIComponent("*" + q + "*");
+    const r = await fetch(u, {headers: hdr()});
+    const j = await r.json();
+    if (!r.ok) throw new Error(j.message || ("HTTP " + r.status));
+    render(j);
+    msg(j.length + " login(s)" + (j.length === 200 ? " (mostrando 200, refine a busca)" : ""));
+  } catch (e) { msg("Erro: " + e.message, true); }
+}
+
+function render(rows) {
+  const box = $("#list"); box.textContent = "";
+  for (const r of rows) {
+    const row = document.createElement("div"); row.className = "row";
+    const name = document.createElement("span"); name.textContent = r[C.cl];
+    const b = document.createElement("button");
+    const paint = v => { b.textContent = v ? "Liberado" : "Bloqueado"; b.className = v ? "on" : "off"; };
+    paint(!!r[C.cs]);
+    b.onclick = async () => {
+      const novo = !r[C.cs]; b.disabled = true;
+      try {
+        const body = {}; body[C.cs] = novo;
+        const res = await fetch(base() + "?" + encodeURIComponent(C.cl) + "=eq." + encodeURIComponent(r[C.cl]),
+          {method: "PATCH", headers: hdr({Prefer: "return=representation"}), body: JSON.stringify(body)});
+        const j = await res.json();
+        if (!res.ok) throw new Error(j.message || ("HTTP " + res.status));
+        if (!j.length) throw new Error("nada alterado (sem permissão/RLS?)");
+        r[C.cs] = novo; paint(novo); msg("");
+      } catch (e) { msg("Erro: " + e.message, true); }
+      b.disabled = false;
+    };
+    row.append(name, b); box.append(row);
+  }
+}
+
+$("#save").onclick = async () => {
+  for (const k in DEF) C[k] = $("#" + k).value.trim() || (k === "em" ? "" : DEF[k]);
+  try { localStorage.setItem("cfg", JSON.stringify(C)); } catch (e) {}
+  try { await adminLogin($("#pw").value); $("#pw").value = ""; $("#cfgbox").open = false; load(); }
+  catch (e) { msg("Erro: " + e.message, true); }
+};
+$("#q").oninput = () => { clearTimeout(timer); timer = setTimeout(load, 300); };
+if (C.url) load(); else { $("#cfgbox").open = true; msg("Preencha a URL em Config."); }
+</script>
+</body>
+</html>
