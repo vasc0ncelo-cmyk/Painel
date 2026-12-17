@@ -6,128 +6,470 @@
   <title>KICK IPTV • Painel</title>
   <style>
     :root {
-      --bg: #070b08;
-      --card: #101712;
-      --card-2: #151e18;
-      --line: #213126;
+      --bg: #030604;
+      --card: #0c130e;
+      --card-2: #121c15;
+      --border: #1e3523;
+      --border-glow: #2a5c32;
       --text: #f3f7f4;
-      --muted: #8ea394;
-      --green: #39d353;
-      --green-dark: #1f8d33;
-      --red: #e5484d;
+      --muted: #9eb3a3;
+      --green: #32ff18;
+      --green-soft: #22c515;
+      --red: #ff4b4f;
       --amber: #f5a524;
     }
+
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
     body {
       margin: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: radial-gradient(circle at top, #102415 0%, var(--bg) 42%);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background:
+        radial-gradient(circle at 80% 0%, rgba(50, 255, 24, 0.14), transparent 36%),
+        radial-gradient(circle at 10% 35%, rgba(50, 255, 24, 0.08), transparent 34%),
+        var(--bg);
       color: var(--text);
       min-height: 100vh;
-      padding: 16px 14px 40px;
+      padding: 14px 12px 32px;
     }
-    .wrap { max-width: 560px; margin: 0 auto; }
-    header {
-      display: flex; align-items: center; justify-content: space-between;
-      margin-bottom: 16px;
+
+    .wrap { max-width: 480px; margin: 0 auto; }
+
+    /* Header */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 4px 2px 14px;
     }
-    .brand { font-size: 22px; font-weight: 900; letter-spacing: .5px; }
-    .brand span { color: var(--green); }
-    .pill {
-      font-size: 12px; color: var(--muted);
-      background: var(--card); border: 1px solid var(--line);
-      padding: 6px 10px; border-radius: 999px;
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 900;
+      font-size: 24px;
+      letter-spacing: 0.5px;
+      line-height: 1;
     }
-    .card {
-      background: var(--card);
-      border: 1px solid var(--line);
+    .brand-kick {
+      color: var(--green);
+      font-family: "Arial Black", Impact, sans-serif;
+      letter-spacing: -0.5px;
+      text-shadow: 0 0 12px rgba(50, 255, 24, 0.35);
+    }
+    .brand-iptv { color: #ffffff; font-weight: 800; }
+    .menu-btn {
+      width: 44px;
+      height: 38px;
+      border-radius: 10px;
+      background: #0d140f;
+      border: 1px solid #243b28;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      cursor: pointer;
+    }
+
+    /* Hero Banner */
+    .hero {
+      position: relative;
+      overflow: hidden;
+      border-radius: 16px;
+      border: 1px solid #1d4a23;
+      background:
+        linear-gradient(125deg, #071909 0%, #0d3a12 48%, #040b06 100%);
+      padding: 20px 16px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 14px;
+      box-shadow: 0 0 24px rgba(50, 255, 24, 0.12), inset 0 0 24px rgba(50, 255, 24, 0.08);
+    }
+    .hero::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background:
+        repeating-linear-gradient(-35deg, rgba(50, 255, 24, 0.08) 0 2px, transparent 2px 18px);
+      pointer-events: none;
+    }
+    .hero-k {
+      position: relative;
+      z-index: 1;
+      flex-shrink: 0;
+      width: 86px;
+      height: 86px;
+      filter: drop-shadow(0 0 12px rgba(50, 255, 24, 0.55));
+    }
+    .hero-text { position: relative; z-index: 1; }
+    .hero-title {
+      font-size: 24px;
+      font-weight: 900;
+      line-height: 1.05;
+      margin-bottom: 6px;
+    }
+    .hero-title span { color: var(--green); }
+    .hero-sub {
+      font-size: 14px;
+      line-height: 1.35;
+      color: #e6f2e8;
+    }
+    .hero-sub b { color: var(--green); }
+
+    /* Greeting */
+    .greet {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: linear-gradient(180deg, #101912 0%, #090e0a 100%);
+      border: 1px solid #223b26;
+      border-radius: 14px;
+      padding: 12px 14px;
+      margin-bottom: 14px;
+    }
+    .greet-left { display: flex; align-items: center; gap: 12px; }
+    .greet-ico {
+      width: 38px;
+      height: 38px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--green);
+      filter: drop-shadow(0 0 8px rgba(50, 255, 24, 0.45));
+    }
+    .greet-title { font-size: 16px; font-weight: 800; margin-bottom: 2px; }
+    .greet-sub { font-size: 12.5px; color: var(--muted); }
+    .crown { color: var(--green); flex-shrink: 0; }
+
+    /* Toast */
+    .msg {
+      display: none;
+      font-size: 13px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      margin-bottom: 12px;
+      font-weight: 600;
+    }
+    .msg.ok {
+      display: block;
+      background: rgba(50, 255, 24, 0.12);
+      border: 1px solid rgba(50, 255, 24, 0.4);
+      color: #a6ff9a;
+    }
+    .msg.err {
+      display: block;
+      background: rgba(255, 75, 79, 0.14);
+      border: 1px solid rgba(255, 75, 79, 0.4);
+      color: #ffb3b5;
+    }
+
+    /* 2x2 Action Grid */
+    .actions-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .action-card {
+      background: linear-gradient(180deg, #0f1e12 0%, #09100b 100%);
+      border: 1px solid #234729;
+      border-radius: 16px;
+      padding: 18px 10px 16px;
+      text-align: center;
+      cursor: pointer;
+      color: var(--text);
+      transition: transform 0.1s ease, border-color 0.15s ease;
+      box-shadow: inset 0 1px 0 rgba(50, 255, 24, 0.14);
+    }
+    .action-card:active { transform: scale(0.97); }
+    .action-card.active {
+      border-color: var(--green);
+      box-shadow: 0 0 16px rgba(50, 255, 24, 0.2), inset 0 0 16px rgba(50, 255, 24, 0.08);
+    }
+    .action-ico {
+      width: 44px;
+      height: 44px;
+      margin: 0 auto 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--green);
+      filter: drop-shadow(0 0 8px rgba(50, 255, 24, 0.45));
+    }
+    .action-title { font-size: 16px; font-weight: 800; margin-bottom: 4px; }
+    .action-sub { font-size: 11.5px; color: var(--muted); }
+
+    /* Dynamic Panels */
+    .panel {
+      display: none;
+      background: linear-gradient(180deg, #0e1610 0%, #090e0a 100%);
+      border: 1px solid #224228;
       border-radius: 16px;
       padding: 14px;
       margin-bottom: 14px;
     }
-    details summary {
-      cursor: pointer; font-weight: 600; font-size: 14px; color: var(--muted);
-      list-style: none;
+    .panel.open { display: block; }
+    .panel-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
     }
-    details summary::-webkit-details-marker { display: none; }
-    .grid { display: grid; gap: 10px; margin-top: 12px; }
-    .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .panel-title { font-size: 15px; font-weight: 800; color: var(--green); }
+    .close-btn {
+      background: transparent;
+      border: 1px solid #25402a;
+      color: var(--muted);
+      border-radius: 8px;
+      padding: 4px 10px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+
     label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
     input, select {
-      width: 100%; background: var(--card-2); color: var(--text);
-      border: 1px solid var(--line); border-radius: 10px;
-      padding: 11px 12px; font-size: 15px; outline: none;
+      width: 100%;
+      background: #070b08;
+      color: var(--text);
+      border: 1px solid #233f28;
+      border-radius: 10px;
+      padding: 11px 12px;
+      font-size: 14px;
+      outline: none;
     }
     input:focus, select:focus { border-color: var(--green); }
-    button {
-      border: 0; border-radius: 10px; padding: 11px 14px;
-      font-size: 14px; font-weight: 700; cursor: pointer;
+    .grid { display: grid; gap: 10px; }
+    .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+    .btn {
+      border: 0;
+      border-radius: 10px;
+      padding: 11px 14px;
+      font-size: 14px;
+      font-weight: 800;
+      cursor: pointer;
     }
-    .btn-green { background: var(--green); color: #051107; }
-    .btn-dark { background: var(--card-2); color: var(--text); border: 1px solid var(--line); }
-    .btn-red { background: rgba(229,72,77,.16); color: #ff8c8f; border: 1px solid rgba(229,72,77,.35); }
-    .btn-amber { background: rgba(245,165,36,.15); color: #ffd180; border: 1px solid rgba(245,165,36,.35); }
-    .title { font-size: 15px; font-weight: 800; margin: 0 0 10px; }
-    .msg {
-      font-size: 13px; padding: 9px 11px; border-radius: 10px;
-      margin-bottom: 12px; display: none;
-    }
-    .msg.ok { display: block; background: rgba(57,211,83,.14); color: #8af09a; border: 1px solid rgba(57,211,83,.3); }
-    .msg.err { display: block; background: rgba(229,72,77,.14); color: #ff9c9f; border: 1px solid rgba(229,72,77,.3); }
+    .btn-green { background: var(--green); color: #041206; }
+    .btn-dark { background: #142016; color: var(--text); border: 1px solid #244028; }
+    .btn-red { background: rgba(255, 75, 79, 0.16); color: #ff9c9f; border: 1px solid rgba(255, 75, 79, 0.4); }
+    .btn-amber { background: rgba(245, 165, 36, 0.16); color: #ffd180; border: 1px solid rgba(245, 165, 36, 0.4); }
+
+    /* User cards */
     .user {
-      background: var(--card);
-      border: 1px solid var(--line);
-      border-radius: 14px;
-      padding: 13px;
-      margin-bottom: 10px;
+      background: #080d09;
+      border: 1px solid #1e3622;
+      border-radius: 12px;
+      padding: 12px;
+      margin-top: 10px;
     }
     .user-top {
-      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
     }
-    .u-name { font-size: 16px; font-weight: 800; word-break: break-all; }
-    .u-sub { font-size: 12px; color: var(--muted); margin-top: 4px; }
+    .u-name { font-size: 15px; font-weight: 800; word-break: break-all; }
+    .u-sub { font-size: 12px; color: var(--muted); margin-top: 3px; }
     .badge {
-      display: inline-block; font-size: 11px; font-weight: 700;
-      padding: 3px 8px; border-radius: 999px; margin-top: 6px;
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      margin-top: 6px;
     }
-    .b-ok { background: rgba(57,211,83,.15); color: #7ef291; }
-    .b-exp { background: rgba(245,165,36,.16); color: #ffd180; }
-    .b-off { background: rgba(229,72,77,.16); color: #ff9c9f; }
-    .actions {
-      display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px;
+    .b-ok { background: rgba(50, 255, 24, 0.15); color: #7dff6d; }
+    .b-exp { background: rgba(245, 165, 36, 0.16); color: #ffd180; }
+    .b-off { background: rgba(255, 75, 79, 0.16); color: #ff9c9f; }
+    .u-actions {
+      display: flex;
+      gap: 7px;
+      margin-top: 10px;
+      flex-wrap: wrap;
     }
-    .actions button { padding: 8px 10px; font-size: 12px; flex: 1; min-width: 90px; }
-    .empty { text-align: center; color: var(--muted); padding: 20px 0; font-size: 14px; }
+    .u-actions .btn { padding: 7px 10px; font-size: 12px; flex: 1; min-width: 72px; }
+    .empty { text-align: center; color: var(--muted); font-size: 13px; padding: 14px 0 4px; }
+
+    /* Stats */
+    .stats {
+      background: linear-gradient(180deg, #0d160f 0%, #070b08 100%);
+      border: 1px solid #223f27;
+      border-radius: 16px;
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+    .stats-head {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 17px;
+      font-weight: 800;
+      margin-bottom: 12px;
+    }
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+    .stat-box {
+      background: #0a100b;
+      border: 1px solid #1d3221;
+      border-radius: 12px;
+      padding: 12px 6px;
+      text-align: center;
+    }
+    .stat-ico { color: var(--green); margin-bottom: 4px; }
+    .stat-val { font-size: 20px; font-weight: 900; line-height: 1.1; }
+    .stat-lbl { font-size: 11px; color: var(--muted); margin-top: 3px; }
+
+    /* Footer banner */
+    .footer-banner {
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: linear-gradient(120deg, #061408 0%, #0f3814 70%, #061508 100%);
+      border: 1px solid #24572c;
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 12px;
+    }
+    .fb-left { display: flex; align-items: center; gap: 12px; z-index: 1; }
+    .fb-title { font-size: 20px; font-weight: 900; line-height: 1.1; }
+    .fb-title span { color: var(--green); }
+    .fb-sub { font-size: 12.5px; color: #dbe9dd; margin-top: 2px; }
+    .fb-k {
+      width: 58px;
+      height: 58px;
+      flex-shrink: 0;
+      opacity: 0.92;
+      filter: drop-shadow(0 0 10px rgba(50, 255, 24, 0.45));
+    }
+    .copy {
+      text-align: center;
+      font-size: 12px;
+      color: var(--muted);
+    }
   </style>
 </head>
 <body>
   <div class="wrap">
-    <header>
-      <div class="brand"><span>KICK</span> IPTV</div>
-      <div class="pill" id="count">0 login(s)</div>
-    </header>
+    <!-- Topo -->
+    <div class="topbar">
+      <div class="brand">
+        <span class="brand-kick">KICK</span>
+        <span class="brand-iptv">IPTV</span>
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+          <path d="M5 3.5L20 12L5 20.5V3.5Z" stroke="#32ff18" stroke-width="2.6" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <button class="menu-btn" onclick="openPanel('list')" aria-label="Menu">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+          <path d="M4 6h16M4 12h16M4 18h16"/>
+        </svg>
+      </button>
+    </div>
+
+    <!-- Banner Principal -->
+    <div class="hero">
+      <svg class="hero-k" viewBox="0 0 64 64" fill="#32ff18" xmlns="http://www.w3.org/2000/svg">
+        <rect x="6" y="4" width="20" height="56"/>
+        <rect x="26" y="20" width="12" height="24"/>
+        <rect x="38" y="4" width="20" height="16"/>
+        <rect x="38" y="16" width="12" height="8"/>
+        <rect x="38" y="40" width="12" height="8"/>
+        <rect x="38" y="44" width="20" height="16"/>
+      </svg>
+      <div class="hero-text">
+        <div class="hero-title"><span>KICK</span> IPTV</div>
+        <div class="hero-sub">Gerencie seus acessos<br/>de forma <b>simples</b> e <b>rápida</b>!</div>
+      </div>
+    </div>
+
+    <!-- Saudação -->
+    <div class="greet">
+      <div class="greet-left">
+        <div class="greet-ico">
+          <svg width="32" height="32" viewBox="0 0 24 24" fill="currentColor">
+            <circle cx="12" cy="8" r="4.2"/>
+            <path d="M4 20c0-3.8 3.6-6.5 8-6.5s8 2.7 8 6.5v1H4v-1z"/>
+          </svg>
+        </div>
+        <div>
+          <div class="greet-title">Olá, Administrador!</div>
+          <div class="greet-sub">Acesse o painel para gerenciar seus usuários.</div>
+        </div>
+      </div>
+      <div class="crown">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M3 18L2 7l5.5 4L12 5l4.5 6L22 7l-1 11H3z"/>
+          <rect x="3" y="19.5" width="18" height="2" rx="1"/>
+        </svg>
+      </div>
+    </div>
 
     <div id="msg" class="msg"></div>
 
-    <div class="card">
-      <details id="cfgDetails">
-        <summary>▸ Config (Supabase)</summary>
-        <div class="grid">
-          <div>
-            <label>URL do Supabase</label>
-            <input id="cfgUrl" placeholder="https://xxxx.supabase.co" />
-          </div>
-          <div>
-            <label>Chave pública (anon / publishable)</label>
-            <input id="cfgKey" placeholder="sb_publishable_..." />
-          </div>
-          <button class="btn-dark" onclick="salvarConfig()">Salvar e carregar</button>
+    <!-- 4 Cards Principais -->
+    <div class="actions-grid">
+      <button class="action-card" id="card-create" onclick="openPanel('create')">
+        <div class="action-ico">
+          <svg width="42" height="42" viewBox="0 0 24 24" fill="currentColor">
+            <circle cx="12" cy="12" r="10"/>
+            <path d="M12 7v10M7 12h10" stroke="#061208" stroke-width="2.6" stroke-linecap="round"/>
+          </svg>
         </div>
-      </details>
+        <div class="action-title">Criar Acesso</div>
+        <div class="action-sub">Adicione um novo usuário</div>
+      </button>
+
+      <button class="action-card" id="card-block" onclick="openPanel('block')">
+        <div class="action-ico">
+          <svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6">
+            <circle cx="12" cy="12" r="9.5"/>
+            <path d="M5.5 18.5L18.5 5.5"/>
+          </svg>
+        </div>
+        <div class="action-title">Bloquear Acesso</div>
+        <div class="action-sub">Bloqueie um usuário</div>
+      </button>
+
+      <button class="action-card" id="card-list" onclick="openPanel('list')">
+        <div class="action-ico">
+          <svg width="40" height="40" viewBox="0 0 24 24" fill="currentColor">
+            <circle cx="4.5" cy="6.5" r="2"/>
+            <rect x="8.5" y="5" width="12" height="3" rx="1.5"/>
+            <circle cx="4.5" cy="12" r="2"/>
+            <rect x="8.5" y="10.5" width="12" height="3" rx="1.5"/>
+            <circle cx="4.5" cy="17.5" r="2"/>
+            <rect x="8.5" y="16" width="12" height="3" rx="1.5"/>
+          </svg>
+        </div>
+        <div class="action-title">Meus Acessos</div>
+        <div class="action-sub">Veja todos os acessos</div>
+      </button>
+
+      <button class="action-card" id="card-cfg" onclick="openPanel('cfg')">
+        <div class="action-ico">
+          <svg width="40" height="40" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M19.14 12.94a7.5 7.5 0 0 0 .06-.94 7.5 7.5 0 0 0-.06-.94l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.6-.22l-2.39.96a7.2 7.2 0 0 0-1.63-.94l-.36-2.54a.5.5 0 0 0-.5-.42h-3.84a.5.5 0 0 0-.5.42l-.36 2.54c-.58.23-1.13.55-1.63.94l-2.39-.96a.5.5 0 0 0-.6.22L2.71 8.84a.5.5 0 0 0 .12.64l2.03 1.58a7.5 7.5 0 0 0-.06.94c0 .32.02.63.06.94l-2.03 1.58a.5.5 0 0 0-.12.64l1.92 3.32c.13.22.39.31.6.22l2.39-.96c.5.39 1.05.71 1.63.94l.36 2.54c.05.24.25.42.5.42h3.84c.25 0 .45-.18.5-.42l.36-2.54c.58-.23 1.13-.55 1.63-.94l2.39.96c.22.09.47 0 .6-.22l1.92-3.32a.5.5 0 0 0-.12-.64l-2.03-1.58zM12 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z"/>
+          </svg>
+        </div>
+        <div class="action-title">Configurações</div>
+        <div class="action-sub">Ajuste as configurações</div>
+      </button>
     </div>
 
-    <div class="card">
-      <div class="title">+ Criar novo acesso</div>
+    <!-- Painel: Criar Acesso -->
+    <div class="panel" id="panel-create">
+      <div class="panel-head">
+        <div class="panel-title">+ Criar Novo Acesso</div>
+        <button class="close-btn" onclick="closePanels()">Fechar</button>
+      </div>
       <div class="grid">
         <div class="row2">
           <div>
@@ -157,15 +499,116 @@
             <input id="newDate" type="datetime-local" />
           </div>
         </div>
-        <button class="btn-green" onclick="criarUsuario()">Criar acesso</button>
+        <button class="btn btn-green" onclick="criarUsuario()">Criar acesso</button>
       </div>
     </div>
 
-    <div class="card" style="padding:10px 12px">
-      <input id="busca" placeholder="Buscar login..." oninput="render()" />
+    <!-- Painel: Bloquear Acesso Rápido -->
+    <div class="panel" id="panel-block">
+      <div class="panel-head">
+        <div class="panel-title">Bloquear / Liberar Acesso</div>
+        <button class="close-btn" onclick="closePanels()">Fechar</button>
+      </div>
+      <input id="buscaBlock" placeholder="Buscar usuário para bloquear..." oninput="renderBlockList()" />
+      <div id="listaBlock"></div>
     </div>
 
-    <div id="lista"></div>
+    <!-- Painel: Meus Acessos -->
+    <div class="panel" id="panel-list">
+      <div class="panel-head">
+        <div class="panel-title">Meus Acessos</div>
+        <button class="close-btn" onclick="closePanels()">Fechar</button>
+      </div>
+      <input id="busca" placeholder="Buscar login..." oninput="render()" />
+      <div id="lista"></div>
+    </div>
+
+    <!-- Painel: Configurações -->
+    <div class="panel" id="panel-cfg">
+      <div class="panel-head">
+        <div class="panel-title">Configurações (Supabase)</div>
+        <button class="close-btn" onclick="closePanels()">Fechar</button>
+      </div>
+      <div class="grid">
+        <div>
+          <label>URL do Supabase</label>
+          <input id="cfgUrl" placeholder="https://xxxx.supabase.co" />
+        </div>
+        <div>
+          <label>Chave pública (anon / publishable)</label>
+          <input id="cfgKey" placeholder="sb_publishable_..." />
+        </div>
+        <button class="btn btn-green" onclick="salvarConfig()">Salvar e carregar</button>
+      </div>
+    </div>
+
+    <!-- Estatísticas -->
+    <div class="stats">
+      <div class="stats-head">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="#32ff18">
+          <rect x="3" y="10" width="4" height="10" rx="1"/>
+          <rect x="10" y="5" width="4" height="15" rx="1"/>
+          <rect x="17" y="13" width="4" height="7" rx="1"/>
+        </svg>
+        Estatísticas
+      </div>
+      <div class="stats-grid">
+        <div class="stat-box">
+          <div class="stat-ico">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
+              <circle cx="9" cy="8" r="3.2"/>
+              <path d="M2.5 19c0-2.8 2.9-5 6.5-5s6.5 2.2 6.5 5v1h-13v-1z"/>
+              <circle cx="17" cy="9" r="2.4"/>
+              <path d="M16 14.3c2.5.4 4.5 2.1 4.5 4.2V20h-4v-1c0-1.8-.8-3.4-2-4.4.5-.2 1-.3 1.5-.3z"/>
+            </svg>
+          </div>
+          <div class="stat-val" id="statAtivos">0</div>
+          <div class="stat-lbl">Usuários Ativos</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-ico">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M7 4.5L19 12L7 19.5V4.5Z"/>
+            </svg>
+          </div>
+          <div class="stat-val" id="statTotal">0</div>
+          <div class="stat-lbl">Total de Logins</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-ico">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+              <circle cx="12" cy="12" r="9"/>
+              <path d="M12 7v5l3 2" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <div class="stat-val" id="statBloq">0</div>
+          <div class="stat-lbl">Bloqueados</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Banner Rodapé -->
+    <div class="footer-banner">
+      <div class="fb-left">
+        <svg width="34" height="34" viewBox="0 0 24 24" fill="#32ff18">
+          <path d="M12 2.2l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17l-5.9 3.2 1.2-6.5L2.5 9.1l6.6-.9L12 2.2z"/>
+        </svg>
+        <div>
+          <div class="fb-title"><span>KICK</span> IPTV</div>
+          <div class="fb-sub">Assista o que quiser, quando quiser!</div>
+        </div>
+      </div>
+      <svg class="fb-k" viewBox="0 0 64 64" fill="#32ff18" xmlns="http://www.w3.org/2000/svg">
+        <rect x="6" y="4" width="20" height="56"/>
+        <rect x="26" y="20" width="12" height="24"/>
+        <rect x="38" y="4" width="20" height="16"/>
+        <rect x="38" y="16" width="12" height="8"/>
+        <rect x="38" y="40" width="12" height="8"/>
+        <rect x="38" y="44" width="20" height="16"/>
+      </svg>
+    </div>
+
+    <div class="copy">© 2026 Kick IPTV. Todos os direitos reservados.</div>
   </div>
 
   <script>
@@ -181,6 +624,24 @@
       m.className = "msg " + (ok ? "ok" : "err");
       clearTimeout(showMsg._t);
       showMsg._t = setTimeout(() => { m.className = "msg"; }, 4000);
+    }
+
+    function openPanel(name) {
+      const target = $("panel-" + name);
+      const isOpen = target.classList.contains("open");
+      closePanels();
+      if (!isOpen) {
+        target.classList.add("open");
+        $("card-" + name)?.classList.add("active");
+        target.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      }
+    }
+
+    function closePanels() {
+      ["create", "block", "list", "cfg"].forEach(k => {
+        $("panel-" + k).classList.remove("open");
+        $("card-" + k)?.classList.remove("active");
+      });
     }
 
     function getCfg() {
@@ -203,6 +664,7 @@
     function salvarConfig() {
       localStorage.setItem("kick_url", $("cfgUrl").value.trim());
       localStorage.setItem("kick_key", $("cfgKey").value.trim());
+      showMsg("Configurações salvas!");
       carregar();
     }
 
@@ -230,10 +692,21 @@
         });
         if (!r.ok) throw new Error(await r.text());
         usuarios = await r.json();
+        updateStats();
         render();
+        renderBlockList();
       } catch (e) {
         showMsg("Erro ao carregar: " + e.message, false);
       }
+    }
+
+    function updateStats() {
+      const now = Date.now();
+      const ativos = usuarios.filter(u => u.liberado && (!u.expira_em || new Date(u.expira_em).getTime() > now)).length;
+      const bloq = usuarios.length - ativos;
+      $("statAtivos").textContent = ativos;
+      $("statTotal").textContent = usuarios.length;
+      $("statBloq").textContent = bloq;
     }
 
     async function criarUsuario() {
@@ -252,7 +725,7 @@
         if (!r.ok) throw new Error(await r.text());
         $("newLogin").value = "";
         $("newSenha").value = "";
-        showMsg(`Conta "${login}" criada!`);
+        showMsg(`Conta "${login}" criada com sucesso!`);
         carregar();
       } catch (e) {
         showMsg("Erro ao criar: " + e.message, false);
@@ -343,16 +816,38 @@
       });
     }
 
+    function renderBlockList() {
+      const q = $("buscaBlock").value.trim().toLowerCase();
+      const filtered = usuarios.filter(u => (u.login || "").toLowerCase().includes(q));
+      if (!filtered.length) {
+        $("listaBlock").innerHTML = `<div class="empty">Nenhum usuário encontrado.</div>`;
+        return;
+      }
+      $("listaBlock").innerHTML = filtered.map(u => {
+        const safe = u.login.replace(/'/g, "\\'");
+        return `
+          <div class="user">
+            <div class="user-top">
+              <div>
+                <div class="u-name">${u.login}</div>
+                <div class="u-sub">Validade: ${fmtData(u.expira_em)}</div>
+              </div>
+              <button class="btn ${u.liberado ? "btn-red" : "btn-green"}" onclick="toggleStatus('${safe}', ${!!u.liberado})">
+                ${u.liberado ? "Bloquear" : "Liberar"}
+              </button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
     function render() {
       const q = $("busca").value.trim().toLowerCase();
       const filtered = usuarios.filter(u => (u.login || "").toLowerCase().includes(q));
-      $("count").textContent = `${filtered.length} login(s)`;
-
       if (!filtered.length) {
         $("lista").innerHTML = `<div class="empty">Nenhum login encontrado.</div>`;
         return;
       }
-
       $("lista").innerHTML = filtered.map(u => {
         const expirada = u.expira_em && new Date(u.expira_em).getTime() <= Date.now();
         const badgeClass = !u.liberado ? "b-off" : (expirada ? "b-exp" : "b-ok");
@@ -364,17 +859,17 @@
             <div class="user-top">
               <div>
                 <div class="u-name">${u.login}</div>
-                <div class="u-sub">Senha: ${u.senha ? u.senha : "—"} • Validade: ${fmtData(u.expira_em)}</div>
+                <div class="u-sub">Senha: ${u.senha ? u.senha : "—"} • ${fmtData(u.expira_em)}</div>
                 <span class="badge ${badgeClass}">${badgeTxt}</span>
               </div>
-              <button class="${u.liberado ? "btn-green" : "btn-red"}" onclick="toggleStatus('${safe}', ${!!u.liberado})">
+              <button class="btn ${u.liberado ? "btn-green" : "btn-red"}" onclick="toggleStatus('${safe}', ${!!u.liberado})">
                 ${u.liberado ? "Liberado" : "Bloqueado"}
               </button>
             </div>
-            <div class="actions">
-              <button class="btn-dark" onclick="addDias('${safe}', ${u.expira_em ? `'${u.expira_em}'` : "null"}, 30)">+30d</button>
-              <button class="btn-amber" onclick="mudarData('${safe}')">Data</button>
-              <button class="btn-red" onclick="apagar('${safe}')">Excluir</button>
+            <div class="u-actions">
+              <button class="btn btn-dark" onclick="addDias('${safe}', ${u.expira_em ? `'${u.expira_em}'` : "null"}, 30)">+30d</button>
+              <button class="btn btn-amber" onclick="mudarData('${safe}')">Data</button>
+              <button class="btn btn-red" onclick="apagar('${safe}')">Excluir</button>
             </div>
           </div>
         `;
