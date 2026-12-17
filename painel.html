@@ -698,6 +698,30 @@
       }
     }
 
+    // ---- datas: a API pode devolver "2026-12-17T22:50:00" SEM fuso (coluna timestamp) -> trata como UTC, igual ao que foi gravado ----
+    function ts(iso) {
+      if (!iso) return NaN;
+      let t = String(iso);
+      if (/^\d{4}-\d{2}-\d{2}$/.test(t)) t += "T00:00:00";
+      if (!/(Z|[+-]\d{2}(:?\d{2})?)$/.test(t)) t += "Z";
+      return new Date(t).getTime();
+    }
+    // acesso criado com minutos/horas/dias fica PENDENTE (sem relogio correndo) ate clicar em "Ativar acesso"
+    function isPendente(u) { return !u.liberado && !u.expira_em && Number(u.duracao_min) > 0; }
+    function fmtDur(min) {
+      min = Number(min) || 0;
+      if (min % 1440 === 0) return (min / 1440) + (min / 1440 === 1 ? " dia" : " dias");
+      if (min % 60 === 0) return (min / 60) + (min / 60 === 1 ? " hora" : " horas");
+      return min + " min";
+    }
+    function calcDuracaoMin(unit, qtyRaw) {
+      const qty = Math.max(1, Math.floor(Number(qtyRaw || 1)));
+      if (unit === "minutes") return qty;
+      if (unit === "hours") return qty * 60;
+      if (unit === "days") return qty * 1440;
+      return null;
+    }
+
     function calcExpira(unit, qtyRaw, customStr) {
       if (unit === "none") return null;
       if (unit === "custom") {
@@ -716,7 +740,7 @@
     async function carregar() {
       const { url } = getCfg();
       try {
-        const r = await fetch(`${url}/rest/v1/usuarios?select=login,senha,liberado,expira_em&order=login.asc`, {
+        const r = await fetch(`${url}/rest/v1/usuarios?select=login,senha,liberado,expira_em,duracao_min&order=login.asc`, {
           headers: headers()
         });
         if (!r.ok) throw new Error(await r.text());
@@ -731,7 +755,7 @@
 
     function updateStats() {
       const now = Date.now();
-      const ativos = usuarios.filter(u => u.liberado && (!u.expira_em || new Date(u.expira_em).getTime() > now)).length;
+      const ativos = usuarios.filter(u => u.liberado && (!u.expira_em || ts(u.expira_em) > now)).length;
       const bloq = usuarios.length - ativos;
       $("statAtivos").textContent = ativos;
       $("statTotal").textContent = usuarios.length;
@@ -742,7 +766,9 @@
       const login = $("newLogin").value.trim();
       const senha = $("newSenha").value.trim();
       const unit = $("newUnit").value;
-      const expira_em = calcExpira(unit, $("newQty").value, $("newDate").value);
+      const porDuracao = unit === "minutes" || unit === "hours" || unit === "days";
+      const duracao_min = porDuracao ? calcDuracaoMin(unit, $("newQty").value) : null;
+      const expira_em = porDuracao ? null : calcExpira(unit, $("newQty").value, $("newDate").value);
       if (!login) return showMsg("Digite um usuário.", false);
       if (unit === "custom" && !expira_em) return showMsg("Escolha uma data e hora válida.", false);
 
@@ -751,19 +777,45 @@
         const r = await fetch(`${url}/rest/v1/usuarios`, {
           method: "POST",
           headers: headers({ "Prefer": "return=representation" }),
-          body: JSON.stringify({ login, senha, liberado: true, expira_em })
+          // minutos/horas/dias: nasce PENDENTE (bloqueado, relogio parado). O tempo so comeca em "Ativar acesso".
+          body: JSON.stringify(porDuracao
+            ? { login, senha, liberado: false, expira_em: null, duracao_min }
+            : { login, senha, liberado: true, expira_em })
         });
         if (!r.ok) throw new Error(await r.text());
         $("newLogin").value = "";
         $("newSenha").value = "";
-        showMsg(`Conta "${login}" criada com sucesso!`);
+        showMsg(porDuracao
+          ? `Conta "${login}" criada (${fmtDur(duracao_min)}). Clique em "Ativar acesso" para começar a contar.`
+          : `Conta "${login}" criada com sucesso!`);
         carregar();
       } catch (e) {
-        showMsg("Erro ao criar: " + e.message, false);
+        showMsg("Erro ao criar: " + e.message + (/duracao_min/.test(e.message) ? " — rode o arquivo painel-banco.sql no Supabase (cria a coluna duracao_min)." : ""), false);
+      }
+    }
+
+    async function ativarAcesso(login) {
+      const u = usuarios.find(x => x.login === login);
+      if (!u || !(Number(u.duracao_min) > 0)) return showMsg("Esse acesso não tem duração pendente. Use Tempo/Data.", false);
+      const novo = new Date(Date.now() + Number(u.duracao_min) * 60000).toISOString();
+      const { url } = getCfg();
+      try {
+        const r = await fetch(`${url}/rest/v1/usuarios?login=eq.${encodeURIComponent(login)}`, {
+          method: "PATCH",
+          headers: headers(),
+          body: JSON.stringify({ expira_em: novo, liberado: true, duracao_min: null })
+        });
+        if (!r.ok) throw new Error(await r.text());
+        showMsg(`${login}: ativado! Vale por ${fmtDur(u.duracao_min)} a partir de agora.`);
+        carregar();
+      } catch (e) {
+        showMsg("Erro: " + e.message, false);
       }
     }
 
     async function toggleStatus(login, atual) {
+      const pend = usuarios.find(x => x.login === login);
+      if (pend && isPendente(pend)) return ativarAcesso(login);
       const { url } = getCfg();
       try {
         const r = await fetch(`${url}/rest/v1/usuarios?login=eq.${encodeURIComponent(login)}`, {
@@ -780,8 +832,8 @@
     }
 
     async function addTempo(login, expAtual, ms, rotulo) {
-      const base = expAtual && new Date(expAtual).getTime() > Date.now()
-        ? new Date(expAtual).getTime()
+      const base = expAtual && ts(expAtual) > Date.now()
+        ? ts(expAtual)
         : Date.now();
       const novo = new Date(base + ms).toISOString();
       const { url } = getCfg();
@@ -806,11 +858,13 @@
       if (raw === null) return;
       const txt = raw.trim().toLowerCase();
       let expira_em = null;
+      let mMinG = null, mHorG = null, mDiaG = null;
 
       if (txt) {
         const mMin = txt.match(/^(\d+)\s*m(in)?$/);
         const mHor = txt.match(/^(\d+)\s*h(oras?)?$/);
         const mDia = txt.match(/^(\d+)\s*d(ias?)?$/);
+        mMinG = mMin; mHorG = mHor; mDiaG = mDia;
         if (mMin) {
           expira_em = new Date(Date.now() + Number(mMin[1]) * 60 * 1000).toISOString();
         } else if (mHor) {
@@ -825,11 +879,17 @@
       }
 
       const { url } = getCfg();
+      const uAtual = usuarios.find(x => x.login === login);
+      let corpo = { expira_em };
+      if (uAtual && isPendente(uAtual) && expira_em && (mMinG || mHorG || mDiaG)) {
+        // ainda pendente: so troca a duracao (o relogio continua parado ate "Ativar acesso")
+        corpo = { duracao_min: Math.max(1, Math.round((ts(expira_em) - Date.now()) / 60000)) };
+      }
       try {
         const r = await fetch(`${url}/rest/v1/usuarios?login=eq.${encodeURIComponent(login)}`, {
           method: "PATCH",
           headers: headers(),
-          body: JSON.stringify({ expira_em })
+          body: JSON.stringify(corpo)
         });
         if (!r.ok) throw new Error(await r.text());
         showMsg(`Validade de "${login}" atualizada!`);
@@ -857,7 +917,7 @@
 
     function fmtData(iso) {
       if (!iso) return "Sem limite";
-      return new Date(iso).toLocaleString("pt-BR", {
+      return new Date(ts(iso)).toLocaleString("pt-BR", {
         day: "2-digit", month: "2-digit", year: "numeric",
         hour: "2-digit", minute: "2-digit"
       });
@@ -877,10 +937,10 @@
             <div class="user-top">
               <div>
                 <div class="u-name">${u.login}</div>
-                <div class="u-sub">Validade: ${fmtData(u.expira_em)}</div>
+                <div class="u-sub">${isPendente(u) ? "Aguardando ativação • " + fmtDur(u.duracao_min) : "Validade: " + fmtData(u.expira_em)}</div>
               </div>
               <button class="btn ${u.liberado ? "btn-red" : "btn-green"}" onclick="toggleStatus('${safe}', ${!!u.liberado})">
-                ${u.liberado ? "Bloquear" : "Liberar"}
+                ${u.liberado ? "Bloquear" : (isPendente(u) ? "Ativar acesso" : "Liberar")}
               </button>
             </div>
           </div>
@@ -896,9 +956,10 @@
         return;
       }
       $("lista").innerHTML = filtered.map(u => {
-        const expirada = u.expira_em && new Date(u.expira_em).getTime() <= Date.now();
-        const badgeClass = !u.liberado ? "b-off" : (expirada ? "b-exp" : "b-ok");
-        const badgeTxt = !u.liberado ? "Bloqueado" : (expirada ? "Expirado" : "Ativo");
+        const pend = isPendente(u);
+        const expirada = u.expira_em && ts(u.expira_em) <= Date.now();
+        const badgeClass = pend ? "b-exp" : (!u.liberado ? "b-off" : (expirada ? "b-exp" : "b-ok"));
+        const badgeTxt = pend ? "Pendente" : (!u.liberado ? "Bloqueado" : (expirada ? "Expirado" : "Ativo"));
         const safe = u.login.replace(/'/g, "\\'");
         const expArg = u.expira_em ? `'${u.expira_em}'` : "null";
 
@@ -907,16 +968,16 @@
             <div class="user-top">
               <div>
                 <div class="u-name">${u.login}</div>
-                <div class="u-sub">Senha: ${u.senha ? u.senha : "—"} • ${fmtData(u.expira_em)}</div>
+                <div class="u-sub">Senha: ${u.senha ? u.senha : "—"} • ${pend ? "Aguardando ativação (" + fmtDur(u.duracao_min) + ")" : fmtData(u.expira_em)}</div>
                 <span class="badge ${badgeClass}">${badgeTxt}</span>
               </div>
-              <button class="btn ${u.liberado ? "btn-green" : "btn-red"}" onclick="toggleStatus('${safe}', ${!!u.liberado})">
-                ${u.liberado ? "Liberado" : "Bloqueado"}
+              <button class="btn ${u.liberado || pend ? "btn-green" : "btn-red"}" onclick="toggleStatus('${safe}', ${!!u.liberado})">
+                ${pend ? "Ativar acesso" : (u.liberado ? "Liberado" : "Bloqueado")}
               </button>
             </div>
             <div class="u-actions">
-              <button class="btn btn-dark" onclick="addTempo('${safe}', ${expArg}, 3600000, '+1h')">+1h</button>
-              <button class="btn btn-dark" onclick="addTempo('${safe}', ${expArg}, ${30 * 86400000}, '+30d')">+30d</button>
+              ${pend ? "" : `<button class="btn btn-dark" onclick="addTempo('${safe}', ${expArg}, 3600000, '+1h')">+1h</button>
+              <button class="btn btn-dark" onclick="addTempo('${safe}', ${expArg}, ${30 * 86400000}, '+30d')">+30d</button>`}
               <button class="btn btn-amber" onclick="definirDuracao('${safe}')">Tempo/Data</button>
               <button class="btn btn-red" onclick="apagar('${safe}')">Excluir</button>
             </div>
