@@ -289,7 +289,7 @@
       margin-top: 10px;
       flex-wrap: wrap;
     }
-    .u-actions .btn { padding: 7px 10px; font-size: 12px; flex: 1; min-width: 72px; }
+    .u-actions .btn { padding: 7px 10px; font-size: 12px; flex: 1; min-width: 68px; }
     .empty { text-align: center; color: var(--muted); font-size: 13px; padding: 14px 0 4px; }
 
     /* Stats */
@@ -483,16 +483,18 @@
         </div>
         <div class="row2">
           <div>
-            <label>Validade</label>
-            <select id="newVal" onchange="toggleCustomDate()">
+            <label>Tipo de validade</label>
+            <select id="newUnit" onchange="toggleValInputs()">
               <option value="none">Sem limite</option>
-              <option value="1h">1 hora</option>
-              <option value="1d">1 dia</option>
-              <option value="7d">7 dias</option>
-              <option value="30d" selected>30 dias</option>
-              <option value="90d">90 dias</option>
-              <option value="custom">Data específica</option>
+              <option value="minutes">Minutos</option>
+              <option value="hours">Horas</option>
+              <option value="days" selected>Dias</option>
+              <option value="custom">Data e hora</option>
             </select>
+          </div>
+          <div id="qtyWrap">
+            <label id="qtyLabel">Quantidade (dias)</label>
+            <input id="newQty" type="number" min="1" step="1" value="30" />
           </div>
           <div id="customDateWrap" style="display:none">
             <label>Data e hora</label>
@@ -668,19 +670,46 @@
       carregar();
     }
 
-    function toggleCustomDate() {
-      $("customDateWrap").style.display = $("newVal").value === "custom" ? "block" : "none";
+    function toggleValInputs() {
+      const unit = $("newUnit").value;
+      const qtyWrap = $("qtyWrap");
+      const dateWrap = $("customDateWrap");
+      const lbl = $("qtyLabel");
+
+      if (unit === "none") {
+        qtyWrap.style.display = "none";
+        dateWrap.style.display = "none";
+      } else if (unit === "custom") {
+        qtyWrap.style.display = "none";
+        dateWrap.style.display = "block";
+      } else {
+        qtyWrap.style.display = "block";
+        dateWrap.style.display = "none";
+        if (unit === "minutes") {
+          lbl.textContent = "Quantidade (minutos)";
+          if (!$("newQty").value || Number($("newQty").value) > 1440) $("newQty").value = 30;
+        } else if (unit === "hours") {
+          lbl.textContent = "Quantidade (horas)";
+          if (!$("newQty").value || Number($("newQty").value) > 720) $("newQty").value = 24;
+        } else {
+          lbl.textContent = "Quantidade (dias)";
+          if (!$("newQty").value) $("newQty").value = 30;
+        }
+      }
     }
 
-    function calcExpira(val, customStr) {
+    function calcExpira(unit, qtyRaw, customStr) {
+      if (unit === "none") return null;
+      if (unit === "custom") {
+        if (!customStr) return null;
+        const d = new Date(customStr);
+        return isNaN(d.getTime()) ? null : d.toISOString();
+      }
+      const qty = Math.max(1, Number(qtyRaw || 1));
       const now = Date.now();
-      if (val === "none") return null;
-      if (val === "1h") return new Date(now + 3600e3).toISOString();
-      if (val === "1d") return new Date(now + 86400e3).toISOString();
-      if (val === "7d") return new Date(now + 7 * 86400e3).toISOString();
-      if (val === "30d") return new Date(now + 30 * 86400e3).toISOString();
-      if (val === "90d") return new Date(now + 90 * 86400e3).toISOString();
-      if (val === "custom" && customStr) return new Date(customStr).toISOString();
+      if (unit === "minutes") return new Date(now + qty * 60 * 1000).toISOString();
+      if (unit === "hours") return new Date(now + qty * 3600 * 1000).toISOString();
+      if (unit === "days") return new Date(now + qty * 86400 * 1000).toISOString();
       return null;
     }
 
@@ -712,8 +741,10 @@
     async function criarUsuario() {
       const login = $("newLogin").value.trim();
       const senha = $("newSenha").value.trim();
-      const expira_em = calcExpira($("newVal").value, $("newDate").value);
+      const unit = $("newUnit").value;
+      const expira_em = calcExpira(unit, $("newQty").value, $("newDate").value);
       if (!login) return showMsg("Digite um usuário.", false);
+      if (unit === "custom" && !expira_em) return showMsg("Escolha uma data e hora válida.", false);
 
       const { url } = getCfg();
       try {
@@ -748,11 +779,11 @@
       }
     }
 
-    async function addDias(login, expAtual, dias) {
+    async function addTempo(login, expAtual, ms, rotulo) {
       const base = expAtual && new Date(expAtual).getTime() > Date.now()
         ? new Date(expAtual).getTime()
         : Date.now();
-      const novo = new Date(base + dias * 86400e3).toISOString();
+      const novo = new Date(base + ms).toISOString();
       const { url } = getCfg();
       try {
         const r = await fetch(`${url}/rest/v1/usuarios?login=eq.${encodeURIComponent(login)}`, {
@@ -761,22 +792,38 @@
           body: JSON.stringify({ expira_em: novo, liberado: true })
         });
         if (!r.ok) throw new Error(await r.text());
-        showMsg(`${login}: +${dias} dias adicionados`);
+        showMsg(`${login}: ${rotulo} adicionados`);
         carregar();
       } catch (e) {
         showMsg("Erro: " + e.message, false);
       }
     }
 
-    async function mudarData(login) {
-      const val = prompt("Digite a data (YYYY-MM-DD HH:MM) ou deixe vazio para SEM LIMITE:");
-      if (val === null) return;
+    async function definirDuracao(login) {
+      const raw = prompt(
+        "Digite a duração (ex: 30m, 2h, 7d), uma data (AAAA-MM-DD HH:MM) ou deixe vazio para SEM LIMITE:"
+      );
+      if (raw === null) return;
+      const txt = raw.trim().toLowerCase();
       let expira_em = null;
-      if (val.trim()) {
-        const d = new Date(val.trim().replace(" ", "T"));
-        if (isNaN(d.getTime())) return showMsg("Data inválida.", false);
-        expira_em = d.toISOString();
+
+      if (txt) {
+        const mMin = txt.match(/^(\d+)\s*m(in)?$/);
+        const mHor = txt.match(/^(\d+)\s*h(oras?)?$/);
+        const mDia = txt.match(/^(\d+)\s*d(ias?)?$/);
+        if (mMin) {
+          expira_em = new Date(Date.now() + Number(mMin[1]) * 60 * 1000).toISOString();
+        } else if (mHor) {
+          expira_em = new Date(Date.now() + Number(mHor[1]) * 3600 * 1000).toISOString();
+        } else if (mDia) {
+          expira_em = new Date(Date.now() + Number(mDia[1]) * 86400 * 1000).toISOString();
+        } else {
+          const d = new Date(raw.trim().replace(" ", "T"));
+          if (isNaN(d.getTime())) return showMsg("Formato inválido. Use ex: 30m, 2h, 7d ou data.", false);
+          expira_em = d.toISOString();
+        }
       }
+
       const { url } = getCfg();
       try {
         const r = await fetch(`${url}/rest/v1/usuarios?login=eq.${encodeURIComponent(login)}`, {
@@ -853,6 +900,7 @@
         const badgeClass = !u.liberado ? "b-off" : (expirada ? "b-exp" : "b-ok");
         const badgeTxt = !u.liberado ? "Bloqueado" : (expirada ? "Expirado" : "Ativo");
         const safe = u.login.replace(/'/g, "\\'");
+        const expArg = u.expira_em ? `'${u.expira_em}'` : "null";
 
         return `
           <div class="user">
@@ -867,8 +915,9 @@
               </button>
             </div>
             <div class="u-actions">
-              <button class="btn btn-dark" onclick="addDias('${safe}', ${u.expira_em ? `'${u.expira_em}'` : "null"}, 30)">+30d</button>
-              <button class="btn btn-amber" onclick="mudarData('${safe}')">Data</button>
+              <button class="btn btn-dark" onclick="addTempo('${safe}', ${expArg}, 3600000, '+1h')">+1h</button>
+              <button class="btn btn-dark" onclick="addTempo('${safe}', ${expArg}, ${30 * 86400000}, '+30d')">+30d</button>
+              <button class="btn btn-amber" onclick="definirDuracao('${safe}')">Tempo/Data</button>
               <button class="btn btn-red" onclick="apagar('${safe}')">Excluir</button>
             </div>
           </div>
